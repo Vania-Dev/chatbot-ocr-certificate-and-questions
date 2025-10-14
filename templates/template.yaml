@@ -1,0 +1,148 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks:
+        - W3005
+Parameters:
+  ServiceName:
+    Type: String
+    Default: pocssp
+  Environment:
+    Type: String
+    Default: development
+Description: SAM Template for poc-ssp-development with API Gateway, Lambda functions,
+  CloudWatch logging, and API key authentication
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 10
+Resources:
+  PocSspApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "${ServiceName}-${Environment}-api"
+      StageName: !Ref Environment
+      Auth:
+        ApiKeyRequired: true
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          UsagePlanName: !Sub "${ServiceName}-${Environment}-usageplan"
+          Quota:
+            Limit: 100
+            Period: DAY
+          Throttle:
+            BurstLimit: 2
+            RateLimit: 10
+          Description: !Sub "${ServiceName}-${Environment} usage plan"
+  PocSspOcrFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../ocr/
+      Events:
+        OcrEndpoint:
+          Type: Api
+          Properties:
+            Method: post
+            Path: /ocr
+            RestApiId:
+              Ref: PocSspApi
+      Handler: app.lambda_handler
+      Tracing: Active
+      Role:
+        Fn::GetAtt:
+          - PocSspOcrFunctionRole
+          - Arn
+  PocSspQuizFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../quiz/
+      Events:
+        QuizEndpoint:
+          Type: Api
+          Properties:
+            Method: post
+            Path: /quiz
+            RestApiId:
+              Ref: PocSspApi
+      Handler: app.lambda_handler
+      Tracing: Active
+      Role:
+        Fn::GetAtt:
+          - PocSspQuizFunctionRole
+          - Arn
+  PocSspOcrFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ServiceName}-${Environment}-ocr-role"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: BedrockInvokeModelPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource: "*"
+        - PolicyName: LambdaLayerAccessPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:GetLayerVersion
+                Resource:
+                  - arn:aws:lambda:us-east-2:130537859737:layer:Langchain-layer:10
+                  - arn:aws:lambda:us-east-2:130537859737:layer:langgraph-layer:3
+                  - arn:aws:lambda:us-east-2:130537859737:layer:pymupdf-layer:3
+        - PolicyName: TextractInvokePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - textract:DetectDocumentText
+                Resource: "*"
+  PocSspQuizFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ServiceName}-${Environment}-quiz-role"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: BedrockInvokeModelPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource: "*"
+        - PolicyName: LambdaLayerAccessPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:GetLayerVersion
+                Resource:
+                  - arn:aws:lambda:us-east-2:130537859737:layer:Langchain-layer:10
