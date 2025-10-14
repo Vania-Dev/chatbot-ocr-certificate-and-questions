@@ -1,5 +1,5 @@
-# poc-ssp-chatbot-services
-- PoC for SSP Chat bot, SAM project
+# chatbot-services
+- PoC Chat bot, SAM project
 
 ## Dependenies
 
