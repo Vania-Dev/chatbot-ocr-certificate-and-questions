@@ -103,9 +103,9 @@ Resources:
                 Action:
                   - lambda:GetLayerVersion
                 Resource:
-                  - arn:aws:lambda:us-east-2:130537859737:layer:Langchain-layer:10
-                  - arn:aws:lambda:us-east-2:130537859737:layer:langgraph-layer:3
-                  - arn:aws:lambda:us-east-2:130537859737:layer:pymupdf-layer:3
+                  - arn:aws:lambda:us-east-2:{idAccount}:layer:Langchain-layer:10
+                  - arn:aws:lambda:us-east-2:{idAccount}:layer:langgraph-layer:3
+                  - arn:aws:lambda:us-east-2:{idAccount}:layer:pymupdf-layer:3
         - PolicyName: TextractInvokePolicy
           PolicyDocument:
             Version: '2012-10-17'
@@ -145,4 +145,4 @@ Resources:
                 Action:
                   - lambda:GetLayerVersion
                 Resource:
-                  - arn:aws:lambda:us-east-2:130537859737:layer:Langchain-layer:10
+                  - arn:aws:lambda:us-east-2:{idAccount}:layer:Langchain-layer:10
